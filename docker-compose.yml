@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: board-mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: board
+      MYSQL_USER: board
+      MYSQL_PASSWORD: board
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "board", "-pboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  app:
+    build: .
+    container_name: board-app
+    # O restart: on-failure faz o Java tentar reconectar se o banco demorar
+    restart: on-failure 
+    depends_on:
+      db:
+        condition: service_healthy # Só inicia o app quando o banco responder ao ping
+    environment:
+      - DB_URL=jdbc:mysql://db:3306/board
+      - DB_USER=board
+      - DB_PASSWORD=board
+    stdin_open: true
+    tty: true
+
+volumes:
+  mysql_data:
